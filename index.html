@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paste as Miro Sticky Notes</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    max-width: 640px;
+    margin: 40px auto;
+    padding: 0 16px;
+    color: #1a1a1a;
+  }
+  h1 { font-size: 1.3rem; }
+  p.hint { color: #555; font-size: 0.9rem; }
+  textarea {
+    width: 100%;
+    height: 240px;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    resize: vertical;
+  }
+  button {
+    margin-top: 12px;
+    padding: 10px 18px;
+    font-size: 14px;
+    border: none;
+    border-radius: 6px;
+    background: #4262ff;
+    color: white;
+    cursor: pointer;
+  }
+  button:active { background: #2f49cc; }
+  #status {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    min-height: 1.2em;
+  }
+  #status.ok { color: #157a15; }
+  #status.err { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Paste as Miro Sticky Notes</h1>
+<p class="hint">Enter one sticky note per line, then click the button. This copies a 2-column table
+(the 2nd column stays empty) to your clipboard the same way Apple Numbers does, so Miro
+recognizes it as a grid of sticky notes when you paste (Cmd+V) onto a board.</p>
+<textarea id="input" placeholder="Sticky note 1&#10;Sticky note 2&#10;Sticky note 3"></textarea>
+<br>
+<button id="copyBtn">Copy for Miro</button>
+<div id="status"></div>
+
+<script src="miro-sticky-clipboard.js"></script>
+<script>
+document.getElementById("copyBtn").addEventListener("click", () => {
+  const statusEl = document.getElementById("status");
+  const raw = document.getElementById("input").value;
+  const lines = raw.split("\n").map(l => l.trimEnd()).filter(l => l.length > 0);
+
+  if (lines.length === 0) {
+    statusEl.textContent = "Type at least one line first.";
+    statusEl.className = "err";
+    return;
+  }
+
+  try {
+    const ok = MiroStickyClipboard.copyLinesAsStickyNotes(lines);
+    if (!ok) throw new Error("execCommand('copy') returned false");
+    statusEl.textContent = `Copied ${lines.length} sticky note${lines.length === 1 ? "" : "s"} to clipboard. Now paste (Cmd+V) into Miro.`;
+    statusEl.className = "ok";
+  } catch (err) {
+    statusEl.textContent = "Copy failed: " + err.message;
+    statusEl.className = "err";
+  }
+});
+</script>
+</body>
+</html>
