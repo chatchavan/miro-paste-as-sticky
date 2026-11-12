@@ -58,6 +58,12 @@
    * granted than the async `navigator.clipboard.write` API for custom
    * multi-format payloads.
    *
+   * Safari (unlike Chrome/Firefox) returns false from execCommand('copy')
+   * when there is no actual text selection in the document, even though the
+   * 'copy' listener below overrides the clipboard data — so a temporary,
+   * off-screen, selected textarea is required purely to make Safari treat
+   * the command as valid; its content is irrelevant since onCopy overrides it.
+   *
    * @param {string} text
    * @param {string} html
    * @returns {boolean} whether the copy succeeded
@@ -68,9 +74,21 @@
       e.clipboardData.setData("text/plain", text);
       e.clipboardData.setData("text/html", html);
     }
+
+    const scratch = document.createElement("textarea");
+    scratch.value = " ";
+    scratch.style.position = "fixed";
+    scratch.style.left = "-9999px";
+    scratch.setAttribute("readonly", "");
+    document.body.appendChild(scratch);
+    scratch.select();
+    scratch.setSelectionRange(0, scratch.value.length);
+
     document.addEventListener("copy", onCopy);
     const ok = document.execCommand("copy");
     document.removeEventListener("copy", onCopy);
+
+    document.body.removeChild(scratch);
     return ok;
   }
 
